@@ -1,4 +1,4 @@
-package com.studio.pak.allnetworkpackages
+package com.studio.pak.allsimpackages2026
 
 import android.content.Intent
 import io.flutter.embedding.android.FlutterActivity

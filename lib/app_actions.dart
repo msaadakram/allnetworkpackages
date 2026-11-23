@@ -4,9 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 abstract final class AppActions {
   static const _channel = MethodChannel('allnetworkpackages/actions');
   static const playStoreUrl =
-      'https://play.google.com/store/apps/details?id=com.studio.pak.allnetworkpackages';
+      'https://play.google.com/store/apps/details?id=com.studio.pak.allsimpackages2026';
   static const privacyPolicyUrl =
-      'https://docs.google.com/document/d/16fbGs3zJOB8fjNZY3TB30Byf-cCtujr05HfQymKBxQQ/edit?usp=sharing';
+      'https://allnetworkpackages-privacy.msaadakram786.workers.dev';
 
   static Future<void> dial(String code) async {
     await _launch(Uri(scheme: 'tel', path: code));

@@ -1765,7 +1765,7 @@ class _Footer extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            'VERSION 3.0.11  •  PAK STUDIO APPS',
+            'VERSION 3.0.12',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.44),
@@ -1796,12 +1796,26 @@ class _MainDrawer extends StatelessWidget {
                   Container(
                     width: 50,
                     height: 50,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primary,
-                      shape: BoxShape.circle,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(13),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.shadow.withValues(alpha: 0.35),
+                          offset: const Offset(2, 3),
+                          blurRadius: 8,
+                        ),
+                      ],
                     ),
-                    child: const BrandMark(size: 31),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(13),
+                      child: Image.asset(
+                        'assets/images/app_icon.png',
+                        width: 50,
+                        height: 50,
+                        fit: BoxFit.cover,
+                        semanticLabel: 'All Network Packages logo',
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 13),
                   const Expanded(
@@ -1871,7 +1885,7 @@ class _MainDrawer extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 18),
               child: Text(
-                'VERSION 3.0.11  •  PAK STUDIO APPS',
+                'VERSION 3.0.12',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppColors.textMuted,
@@ -1905,7 +1919,7 @@ class _MainDrawer extends StatelessWidget {
         'All Network Packages\n\n'
             'Get CALL, SMS and INTERNET packages of any network (Jazz, Warid, '
             'Ufone, Telenor, Zong). Download from the Play Store:\n\n'
-            'http://play.google.com/store/apps/details?id=com.studio.pak.allnetworkpackages',
+            'https://play.google.com/store/apps/details?id=com.studio.pak.allsimpackages2026',
       );
     } catch (_) {
       if (context.mounted) {
@@ -1976,10 +1990,9 @@ class _MainDrawer extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('About'),
         content: const Text(
-          'All Network Packages\nversion: 3.0.11\n\n'
+          'All Network Packages\nversion: 3.0.12\n\n'
           'The latest Call, SMS, Internet and other offers from all major '
-          'networks in Pakistan. Packages are updated at the end of each month.\n\n'
-          'Email: pakstudio24@gmail.com',
+          'networks in Pakistan. Packages are updated at the end of each month.',
         ),
         actions: [
           TextButton(

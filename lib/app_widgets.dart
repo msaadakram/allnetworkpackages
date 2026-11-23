@@ -118,7 +118,6 @@ class OfferIcon extends StatelessWidget {
       'net' => Icons.wifi_rounded,
       'location' => Icons.location_on_rounded,
       'fav' => Icons.favorite_rounded,
-      'refresh' => Icons.refresh_rounded,
       _ => Icons.event_note_rounded,
     };
   }

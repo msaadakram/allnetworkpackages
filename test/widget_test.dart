@@ -11,9 +11,9 @@ void main() {
 
     await tester.pumpWidget(AllNetworkPackagesApp(repository: repository));
     await tester.pump();
-    expect(find.text('   Loading...'), findsOneWidget);
+    expect(find.text('LOADING'), findsOneWidget);
 
-    await tester.pump(const Duration(milliseconds: 1001));
+    await tester.pump(const Duration(milliseconds: 1500));
     await tester.pumpAndSettle();
 
     expect(find.bySemanticsLabel('Jazz'), findsOneWidget);

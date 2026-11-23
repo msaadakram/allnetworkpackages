@@ -219,14 +219,7 @@ class _FavoritesLoadingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const CustomScrollView(
-      slivers: [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
-        ),
-      ],
-    );
+    return const PremiumSkeletonList(itemCount: 4);
   }
 }
 

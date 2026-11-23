@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum OfferCategoryKind { package, favorite, update }
+enum OfferCategoryKind { package, favorite }
 
 class MobileNetwork {
   const MobileNetwork({
@@ -201,14 +201,12 @@ class OfferCategory {
         ('Internet Offers', 'net'),
         ('Other Offers', 'other'),
         ('Favorite Offers', 'fav'),
-        ('Update Offers', 'refresh'),
       ],
       5 => const [
         ('Internet Packages', 'net'),
         ('Telephone Packages', 'call'),
         ('Smart TV Packages', 'other'),
         ('Favorite Offers', 'fav'),
-        ('Update Offers', 'refresh'),
       ],
       _ => const [
         ('Call/Hybrid Offers', 'call'),
@@ -217,7 +215,6 @@ class OfferCategory {
         ('Location Based Offers', 'location'),
         ('Other Offers', 'other'),
         ('Favorite Offers', 'fav'),
-        ('Update Offers', 'refresh'),
       ],
     };
 
@@ -228,10 +225,8 @@ class OfferCategory {
           name: definitions[index].$1,
           iconName: definitions[index].$2,
           networkId: networkId,
-          kind: index == definitions.length - 2
+          kind: index == definitions.length - 1
               ? OfferCategoryKind.favorite
-              : index == definitions.length - 1
-              ? OfferCategoryKind.update
               : OfferCategoryKind.package,
         ),
     ];

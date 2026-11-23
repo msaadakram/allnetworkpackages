@@ -5,6 +5,10 @@ import 'package:flutter/material.dart';
 import 'app_theme.dart';
 
 /// The cool, softly illuminated surface used throughout the app.
+///
+/// Layers a deep multi-stop base gradient, a top light sweep, large
+/// aurora-like color glows, and a faint dot lattice so large empty
+/// areas still feel crafted instead of flat.
 class PremiumBackdrop extends StatelessWidget {
   const PremiumBackdrop({required this.child, super.key});
 
@@ -18,32 +22,57 @@ class PremiumBackdrop extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFFF7FBF2),
-            AppColors.background,
-            Color(0xFFDDEED9),
-            Color(0xFFF4F8EF),
+            Color(0xFFFAFDF5),
+            Color(0xFFEFF5E8),
+            Color(0xFFDCE9D6),
+            Color(0xFFF3F9EB),
           ],
-          stops: [0, 0.38, 0.76, 1],
+          stops: [0, 0.36, 0.78, 1],
         ),
       ),
       child: Stack(
         fit: StackFit.expand,
         children: [
+          // Soft light entering from the top edge.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xA6FFFFFF), Color(0x00FFFFFF)],
+                stops: [0, 0.3],
+              ),
+            ),
+          ),
+          // Aurora glows: bright mint top-right, fresh green mid-left,
+          // deep pine pooling at the bottom.
           const Positioned(
-            top: -128,
-            right: -72,
-            child: _SoftOrb(size: 270, opacity: 0.24),
+            top: -132,
+            right: -84,
+            child: _GlowOrb(size: 305, color: AppColors.primaryBright, alpha: 0.3),
           ),
           const Positioned(
-            top: 260,
-            left: -118,
-            child: _SoftOrb(size: 240, opacity: 0.16),
+            top: 178,
+            left: -126,
+            child: _GlowOrb(size: 265, color: Color(0xFF7FD8A4), alpha: 0.2),
           ),
           const Positioned(
-            bottom: -150,
-            right: -76,
-            child: _SoftOrb(size: 290, opacity: 0.15),
+            top: 46,
+            left: -70,
+            child: _GlowOrb(size: 120, color: AppColors.white, alpha: 0.55),
           ),
+          const Positioned(
+            bottom: -148,
+            right: -78,
+            child: _GlowOrb(size: 315, color: AppColors.primary, alpha: 0.16),
+          ),
+          const Positioned(
+            bottom: 132,
+            left: -64,
+            child: _GlowOrb(size: 150, color: AppColors.primaryBright, alpha: 0.14),
+          ),
+          // Faint staggered dot lattice for texture.
+          const Positioned.fill(child: CustomPaint(painter: _DotGridPainter())),
           child,
         ],
       ),
@@ -51,11 +80,12 @@ class PremiumBackdrop extends StatelessWidget {
   }
 }
 
-class _SoftOrb extends StatelessWidget {
-  const _SoftOrb({required this.size, required this.opacity});
+class _GlowOrb extends StatelessWidget {
+  const _GlowOrb({required this.size, required this.color, required this.alpha});
 
   final double size;
-  final double opacity;
+  final Color color;
+  final double alpha;
 
   @override
   Widget build(BuildContext context) {
@@ -66,29 +96,40 @@ class _SoftOrb extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: RadialGradient(
+            center: Alignment.center,
+            radius: 0.72,
             colors: [
-              Colors.white.withValues(alpha: opacity + 0.34),
-              AppColors.primaryBright.withValues(alpha: opacity * 0.55),
-              AppColors.primaryBright.withValues(alpha: 0),
+              color.withValues(alpha: alpha),
+              color.withValues(alpha: alpha * 0.42),
+              color.withValues(alpha: 0),
             ],
-            stops: const [0, 0.72, 1],
+            stops: const [0, 0.62, 1],
           ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: opacity * 0.8),
-              offset: const Offset(5, 7),
-              blurRadius: 16,
-            ),
-            BoxShadow(
-              color: Colors.white.withValues(alpha: 0.9),
-              offset: const Offset(-5, -6),
-              blurRadius: 14,
-            ),
-          ],
         ),
       ),
     );
   }
+}
+
+class _DotGridPainter extends CustomPainter {
+  const _DotGridPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const spacing = 24.0;
+    const radius = 1.15;
+    final dot = Paint()..color = const Color(0xFF0A3B26).withValues(alpha: 0.055);
+    var row = 0;
+    for (var y = spacing / 2; y < size.height; y += spacing, row++) {
+      final offset = row.isEven ? 0.0 : spacing / 2;
+      for (var x = spacing / 2 + offset; x < size.width; x += spacing) {
+        canvas.drawCircle(Offset(x, y), radius, dot);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DotGridPainter oldDelegate) => false;
 }
 
 /// A raised neomorphic surface with a cool shadow and a soft white highlight.
@@ -508,6 +549,8 @@ class GradientActionButton extends StatelessWidget {
   }
 }
 
+/// The real app icon (the same logo used as the launcher icon),
+/// presented with a soft raised shadow and rounded silhouette.
 class BrandEmblem extends StatelessWidget {
   const BrandEmblem({this.size = 112, this.depth = 11, super.key});
 
@@ -516,120 +559,43 @@ class BrandEmblem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NeumorphicSurface(
-      width: size,
-      height: size,
-      radius: size * 0.34,
-      depth: depth,
-      color: AppColors.surfaceBright,
-      padding: EdgeInsets.all(size * 0.21),
-      child: BrandMark(size: size * 0.58),
-    );
-  }
-}
-
-/// A small vector flame mark built to echo the blue ribbon in the reference.
-class BrandMark extends StatelessWidget {
-  const BrandMark({this.size = 64, super.key});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(size * 0.225);
     return Semantics(
       image: true,
       label: 'All Network Packages logo',
-      child: SizedBox.square(
-        dimension: size,
-        child: CustomPaint(painter: _BrandMarkPainter()),
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.65),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.shadow.withValues(alpha: 0.4),
+              offset: Offset(depth * 0.35, depth * 0.5),
+              blurRadius: depth * 1.9,
+            ),
+            BoxShadow(
+              color: AppColors.primaryDeep.withValues(alpha: 0.15),
+              offset: Offset(0, depth * 0.3),
+              blurRadius: depth * 1.1,
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Image.asset(
+            'assets/images/app_icon.png',
+            fit: BoxFit.cover,
+            cacheWidth: (size * 3).round(),
+          ),
+        ),
       ),
     );
   }
-}
-
-class _BrandMarkPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final whiteFlame = Path()
-      ..moveTo(w * 0.59, h * 0.03)
-      ..cubicTo(w * 0.78, h * 0.12, w * 0.90, h * 0.27, w * 0.98, h * 0.45)
-      ..cubicTo(w * 0.91, h * 0.58, w * 0.83, h * 0.72, w * 0.84, h * 0.84)
-      ..cubicTo(w * 0.72, h * 0.78, w * 0.58, h * 0.65, w * 0.45, h * 0.54)
-      ..cubicTo(w * 0.29, h * 0.40, w * 0.34, h * 0.18, w * 0.59, h * 0.03)
-      ..close();
-
-    final cyanFlame = Path()
-      ..moveTo(w * 0.29, h * 0.17)
-      ..cubicTo(w * 0.48, h * 0.28, w * 0.68, h * 0.44, w * 0.80, h * 0.64)
-      ..cubicTo(w * 0.85, h * 0.74, w * 0.80, h * 0.86, w * 0.68, h * 0.93)
-      ..cubicTo(w * 0.63, h * 0.75, w * 0.49, h * 0.61, w * 0.32, h * 0.49)
-      ..cubicTo(w * 0.15, h * 0.37, w * 0.14, h * 0.25, w * 0.29, h * 0.17)
-      ..close();
-
-    final deepFlame = Path()
-      ..moveTo(w * 0.11, h * 0.47)
-      ..cubicTo(w * 0.30, h * 0.59, w * 0.49, h * 0.76, w * 0.58, h * 0.94)
-      ..cubicTo(w * 0.51, h * 0.98, w * 0.45, h * 1.00, w * 0.39, h * 1.00)
-      ..cubicTo(w * 0.33, h * 0.82, w * 0.18, h * 0.67, w * 0.02, h * 0.55)
-      ..cubicTo(w * 0.02, h * 0.51, w * 0.05, h * 0.48, w * 0.11, h * 0.47)
-      ..close();
-
-    canvas.drawShadow(whiteFlame, const Color(0xFF526A9C), 0.14, false);
-    canvas.drawPath(
-      whiteFlame,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Colors.white, Color(0xFFDCE8FA), Color(0xFFB8CEF0)],
-          stops: [0, 0.52, 1],
-        ).createShader(Offset.zero & size),
-    );
-
-    canvas.drawShadow(cyanFlame, const Color(0xFF2355BD), 0.18, false);
-    canvas.drawPath(
-      cyanFlame,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF8AF1FF), Color(0xFF159FEF), Color(0xFF0752CB)],
-          stops: [0, 0.5, 1],
-        ).createShader(Offset.zero & size),
-    );
-    canvas.drawPath(
-      cyanFlame,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(0.8, w * 0.018)
-        ..color = const Color(0xFF8DEBFF).withValues(alpha: 0.62),
-    );
-
-    canvas.drawShadow(deepFlame, const Color(0xFF123681), 0.2, false);
-    canvas.drawPath(
-      deepFlame,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF0876ED), Color(0xFF073CC5), Color(0xFF061D7D)],
-          stops: [0, 0.55, 1],
-        ).createShader(Offset.zero & size),
-    );
-    canvas.drawPath(
-      deepFlame,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(0.8, w * 0.018)
-        ..color = const Color(0xFF55C9FF).withValues(alpha: 0.58),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class PremiumSectionTitle extends StatelessWidget {
@@ -910,6 +876,322 @@ class PremiumOrLabel extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// A modern indeterminate spinner: a sweeping comet-like gradient arc with a
+/// soft track ring and a glowing head dot, tuned to the app's palette.
+class PremiumLoadingIndicator extends StatefulWidget {
+  const PremiumLoadingIndicator({this.size = 46, super.key});
+
+  final double size;
+
+  @override
+  State<PremiumLoadingIndicator> createState() =>
+      _PremiumLoadingIndicatorState();
+}
+
+class _PremiumLoadingIndicatorState extends State<PremiumLoadingIndicator>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1350),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading',
+      liveRegion: true,
+      child: SizedBox.square(
+        dimension: widget.size,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => CustomPaint(
+            painter: _CometArcPainter(_controller.value),
+            size: Size.square(widget.size),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CometArcPainter extends CustomPainter {
+  const _CometArcPainter(this.progress);
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final stroke = math.max(2.6, size.shortestSide * 0.075);
+    final radius = (size.shortestSide - stroke) / 2 - 1.5;
+
+    // Soft static track so the arc always reads as a ring.
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..color = AppColors.outline.withValues(alpha: 0.4),
+    );
+
+    // Full circle masked by a rotating sweep gradient: transparent tail
+    // ramping into a bright leading edge.
+    final arcPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..shader = SweepGradient(
+        colors: [
+          AppColors.primaryBright.withValues(alpha: 0),
+          AppColors.primaryBright.withValues(alpha: 0.05),
+          AppColors.primaryBright.withValues(alpha: 0.5),
+          AppColors.primaryBright,
+          AppColors.primary,
+        ],
+        stops: const [0, 0.45, 0.78, 0.94, 1],
+        transform: GradientRotation(progress * 2 * math.pi),
+      ).createShader(Offset.zero & size);
+    canvas.drawCircle(center, radius, arcPaint);
+
+    // Glowing comet head at the leading edge of the arc.
+    final headAngle = progress * 2 * math.pi;
+    final head = Offset(
+      center.dx + radius * math.cos(headAngle),
+      center.dy + radius * math.sin(headAngle),
+    );
+    canvas.drawCircle(
+      head,
+      stroke * 0.95,
+      Paint()
+        ..color = AppColors.primaryBright.withValues(alpha: 0.9)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+    canvas.drawCircle(
+      head,
+      stroke * 0.52,
+      Paint()..color = AppColors.white,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CometArcPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
+/// A label with a soft light band sweeping across it, used for loading
+/// captions. Falls back to a calm static color when animations are disabled.
+class PremiumShimmerText extends StatefulWidget {
+  const PremiumShimmerText(
+    this.label, {
+    this.style,
+    this.baseColor = AppColors.textMuted,
+    this.highlightColor = AppColors.primaryBright,
+    this.duration = const Duration(milliseconds: 1700),
+    super.key,
+  });
+
+  final String label;
+  final TextStyle? style;
+  final Color baseColor;
+  final Color highlightColor;
+  final Duration duration;
+
+  @override
+  State<PremiumShimmerText> createState() => _PremiumShimmerTextState();
+}
+
+class _PremiumShimmerTextState extends State<PremiumShimmerText>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = widget.style ??
+        const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 2.4,
+        );
+
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return Text(
+        widget.label.toUpperCase(),
+        style: style.copyWith(color: widget.baseColor),
+      );
+    }
+
+    return AnimatedBuilder(
+      animation: _controller,
+      child: Text(widget.label.toUpperCase(), style: style),
+      builder: (context, child) {
+        final sweep = -1.6 + _controller.value * 3.2;
+        return ShaderMask(
+          blendMode: BlendMode.srcIn,
+          shaderCallback: (bounds) => LinearGradient(
+            begin: Alignment(sweep - 0.55, 0),
+            end: Alignment(sweep + 0.55, 0),
+            colors: [widget.baseColor, widget.highlightColor, widget.baseColor],
+            stops: const [0, 0.5, 1],
+          ).createShader(bounds),
+          child: child,
+        );
+      },
+    );
+  }
+}
+
+/// Shimmering placeholder cards that mirror the package list layout, used
+/// while packages are being fetched from the database.
+class PremiumSkeletonList extends StatefulWidget {
+  const PremiumSkeletonList({this.itemCount = 4, super.key});
+
+  final int itemCount;
+
+  @override
+  State<PremiumSkeletonList> createState() => _PremiumSkeletonListState();
+}
+
+class _PremiumSkeletonListState extends State<PremiumSkeletonList>
+    with SingleTickerProviderStateMixin {
+  static const _titleWidthFactors = [0.72, 0.55, 0.66, 0.48, 0.61, 0.52];
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1250),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _bone({double? width, required double height, double radius = 8}) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: AppColors.outline.withValues(alpha: 0.48),
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+
+  Widget _skeletonCard(int index) {
+    final titleFactor = _titleWidthFactors[index % _titleWidthFactors.length];
+    return NeumorphicSurface(
+      margin: const EdgeInsets.fromLTRB(16, 7, 16, 9),
+      radius: 24,
+      depth: 5,
+      color: AppColors.surfaceBright,
+      padding: const EdgeInsets.fromLTRB(17, 17, 17, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FractionallySizedBox(
+                      widthFactor: titleFactor,
+                      alignment: Alignment.centerLeft,
+                      child: _bone(height: 17, radius: 8.5),
+                    ),
+                    const SizedBox(height: 11),
+                    Row(
+                      children: [
+                        _bone(width: 74, height: 24, radius: 99),
+                        const SizedBox(width: 7),
+                        _bone(width: 84, height: 24, radius: 99),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              _bone(width: 64, height: 64, radius: 16),
+            ],
+          ),
+          const SizedBox(height: 15),
+          Container(
+            height: 1,
+            color: AppColors.outline.withValues(alpha: 0.42),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _bone(width: 84, height: 46, radius: 14),
+              _bone(width: 92, height: 46, radius: 14),
+              _bone(width: 76, height: 46, radius: 14),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _bone(height: 46, radius: 23),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading content',
+      child: ExcludeSemantics(
+        child: SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(top: 4),
+          child: AnimatedBuilder(
+            animation: _controller,
+            child: Column(
+              children: [
+                for (var index = 0; index < widget.itemCount; index++)
+                  _skeletonCard(index),
+              ],
+            ),
+            builder: (context, child) {
+              final sweep = -1.5 + _controller.value * 3.0;
+              return ShaderMask(
+                blendMode: BlendMode.srcATop,
+                shaderCallback: (bounds) => LinearGradient(
+                  begin: Alignment(sweep - 0.35, -0.2),
+                  end: Alignment(sweep + 0.35, 0.2),
+                  colors: [
+                    Colors.white.withValues(alpha: 0),
+                    Colors.white.withValues(alpha: 0.9),
+                    Colors.white.withValues(alpha: 0),
+                  ],
+                  stops: const [0, 0.5, 1],
+                ).createShader(bounds),
+                child: child,
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }

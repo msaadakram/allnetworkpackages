@@ -17,26 +17,72 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
   Timer? _timer;
+
+  late final AnimationController _entrance;
+  late final Animation<double> _emblemFade;
+  late final Animation<double> _emblemScale;
+  late final Animation<double> _textFade;
+  late final Animation<double> _textSlide;
+  late final Animation<double> _loadingFade;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(milliseconds: 1000), _openMain);
+    _entrance = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..forward();
+
+    _emblemFade = CurvedAnimation(
+      parent: _entrance,
+      curve: const Interval(0.0, 0.5, curve: Curves.easeOut),
+    );
+    _emblemScale = CurvedAnimation(
+      parent: _entrance,
+      curve: const Interval(0.0, 0.72, curve: Curves.easeOutBack),
+    );
+    _textFade = CurvedAnimation(
+      parent: _entrance,
+      curve: const Interval(0.3, 0.8, curve: Curves.easeOutCubic),
+    );
+    _textSlide = CurvedAnimation(
+      parent: _entrance,
+      curve: const Interval(0.3, 1.0, curve: Curves.easeOutCubic),
+    );
+    _loadingFade = CurvedAnimation(
+      parent: _entrance,
+      curve: const Interval(0.5, 1.0, curve: Curves.easeOut),
+    );
+
+    _timer = Timer(const Duration(milliseconds: 1450), _openMain);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _entrance.dispose();
     super.dispose();
   }
 
   void _openMain() {
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => HomeScreen(repository: widget.repository),
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 420),
+        reverseTransitionDuration: const Duration(milliseconds: 320),
+        pageBuilder: (_, _, _) => HomeScreen(repository: widget.repository),
+        transitionsBuilder: (_, animation, _, child) {
+          return FadeTransition(
+            opacity: CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            ),
+            child: child,
+          );
+        },
       ),
     );
   }
@@ -61,46 +107,76 @@ class _SplashScreenState extends State<SplashScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const BrandEmblem(size: 116, depth: 10),
-                    const SizedBox(height: 24),
-                    const Text(
-                      'All Network Packages',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 25,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.6,
+                    AnimatedBuilder(
+                      animation: _entrance,
+                      builder: (context, _) {
+                        final scale = 0.55 + 0.45 * _emblemScale.value;
+                        return Opacity(
+                          opacity: _emblemFade.value,
+                          child: Transform.scale(
+                            scale: scale,
+                            child: const BrandEmblem(size: 116, depth: 10),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 26),
+                    AnimatedBuilder(
+                      animation: _entrance,
+                      builder: (context, child) {
+                        final slide = 1 - _textSlide.value;
+                        return Opacity(
+                          opacity: _textFade.value,
+                          child: Transform.translate(
+                            offset: Offset(0, slide * 18),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: const Column(
+                        children: [
+                          Text(
+                            'All Network Packages',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 25,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.6,
+                            ),
+                          ),
+                          SizedBox(height: 8),
+                          Text(
+                            'LATEST OFFERS FROM EVERY NETWORK',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 1.4,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'LATEST OFFERS FROM EVERY NETWORK',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 38),
-                    const SizedBox(
-                      width: 32,
-                      height: 32,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 13),
-                    const Text(
-                      '   Loading...',
-                      style: TextStyle(
-                        color: AppColors.primary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.8,
+                    const SizedBox(height: 40),
+                    FadeTransition(
+                      opacity: _loadingFade,
+                      child: const Column(
+                        children: [
+                          PremiumLoadingIndicator(size: 46),
+                          SizedBox(height: 16),
+                          PremiumShimmerText(
+                            'LOADING',
+                            baseColor: AppColors.primary,
+                            highlightColor: AppColors.primaryBright,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 2.6,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

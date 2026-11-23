@@ -53,13 +53,6 @@ class NetworkScreen extends StatelessWidget {
                               onPressed: () =>
                                   Scaffold.of(scaffoldContext).openDrawer(),
                             ),
-                            actions: [
-                              PremiumIconButton(
-                                icon: Icons.help_outline_rounded,
-                                tooltip: 'How to update offers',
-                                onPressed: () => _showHowToDialog(context),
-                              ),
-                            ],
                           ),
                         ),
                       ),
@@ -270,27 +263,7 @@ class NetworkScreen extends StatelessWidget {
                 FavoritesScreen(network: network, repository: repository),
           ),
         );
-      case OfferCategoryKind.update:
-        _showMessage(context, 'No Internet Connection');
     }
-  }
-
-  void _showHowToDialog(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('How to?'),
-        content: SingleChildScrollView(
-          child: Text(
-            'Q: How to get latest packages?\n\n'
-            'Ans: Just click on the Update Offers and all your packages will be '
-            'updated.\n\n\n'
-            'Your ${network.flowTitle} offers are not updated please click on '
-            'Update Offers.',
-          ),
-        ),
-      ),
-    );
   }
 
   void _showMessage(BuildContext context, String message) {
