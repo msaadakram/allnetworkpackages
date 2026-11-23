@@ -1,7 +1,7 @@
 # Play Store listing assets — All Network Packages
 
 Prepared graphics for the Google Play Console **Main store listing**.
-App package: `com.studio.pak.allsimpackages2026` · version `3.0.12` (42).
+App package: `com.allsimpackages` · version `3.0.12` (42).
 
 ## Contents
 
@@ -19,7 +19,7 @@ App package: `com.studio.pak.allsimpackages2026` · version `3.0.12` (42).
 ## How to upload (Play Console)
 
 1. Open https://play.google.com/console and select the app
-   (`com.studio.pak.allsimpackages2026`). If it does not exist yet, create it
+   (`com.allsimpackages`). If it does not exist yet, create it
    first and upload the release AAB
    (`build/app/outputs/bundle/release/app-release.aab`).
 2. Go to **Grow → Store presence → Main store listing**.
@@ -34,8 +34,8 @@ App package: `com.studio.pak.allsimpackages2026` · version `3.0.12` (42).
 
 | Artifact | Link | SHA-256 |
 |----------|------|---------|
-| AAB `3.0.12+42` | https://pixeldrain.com/u/ti5cHWUi | `d4b5ebe54bbc33e1860f9311acd12ddf9a1a914363b85bdc2bb59004ce99a101` |
-| APK `3.0.12+42` | https://pixeldrain.com/u/GMYAf322 | `40574ef3b8ab118aca8637b258f1ad836320c38866dfb2962ecc7c732d0603c7` |
+| AAB `3.0.12+42` | https://pixeldrain.com/u/98W8pMqs | `cabf5d05f9599b71eec1e2b2a23465eb6710b394f954476e2c3485c30bf27ee1` |
+| APK `3.0.12+42` | https://pixeldrain.com/u/fcqjpTLK | `49dbc9f4446a4f818fa22fe09231f855920a07949b79e7706719c988c9eeb2e2` |
 
 The AAB is signed with the release keystore and includes the Impeller fix,
 new logo, and updated privacy-policy URL. Upload

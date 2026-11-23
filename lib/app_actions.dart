@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 abstract final class AppActions {
   static const _channel = MethodChannel('allnetworkpackages/actions');
   static const playStoreUrl =
-      'https://play.google.com/store/apps/details?id=com.studio.pak.allsimpackages2026';
+      'https://play.google.com/store/apps/details?id=com.allsimpackages';
   static const privacyPolicyUrl =
       'https://allnetworkpackages-privacy.msaadakram786.workers.dev';
 

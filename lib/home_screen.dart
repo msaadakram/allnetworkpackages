@@ -1919,7 +1919,7 @@ class _MainDrawer extends StatelessWidget {
         'All Network Packages\n\n'
             'Get CALL, SMS and INTERNET packages of any network (Jazz, Warid, '
             'Ufone, Telenor, Zong). Download from the Play Store:\n\n'
-            'https://play.google.com/store/apps/details?id=com.studio.pak.allsimpackages2026',
+            'https://play.google.com/store/apps/details?id=com.allsimpackages',
       );
     } catch (_) {
       if (context.mounted) {

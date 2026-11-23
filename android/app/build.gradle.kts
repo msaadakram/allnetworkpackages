@@ -14,7 +14,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.studio.pak.allsimpackages2026"
+    namespace = "com.allsimpackages"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -27,7 +27,7 @@ android {
         // Keep this separate from the Play Store package. The Play version is
         // signed by Google Play, so a locally signed APK with the original
         // package name cannot update it (INSTALL_FAILED_UPDATE_INCOMPATIBLE).
-        applicationId = "com.studio.pak.allsimpackages2026"
+        applicationId = "com.allsimpackages"
         minSdk = flutter.minSdkVersion
         targetSdk = 36
         versionCode = flutter.versionCode

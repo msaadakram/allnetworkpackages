@@ -295,7 +295,7 @@ class _PackageDetailScreenState extends State<PackageDetailScreen> {
         'Price:\n${package.price ?? ''}\n\n'
         'Details:\n$details\n\n\n'
         'Download App From PlayStore:\n'
-        'https://play.google.com/store/apps/details?id=com.studio.pak.allsimpackages2026';
+        'https://play.google.com/store/apps/details?id=com.allsimpackages';
 
     try {
       await AppActions.share('All Network Packages', text);
