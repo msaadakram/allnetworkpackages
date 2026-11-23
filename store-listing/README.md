@@ -34,7 +34,7 @@ App package: `com.studio.pak.allsimpackages2026` · version `3.0.12` (42).
 
 | Artifact | Link | SHA-256 |
 |----------|------|---------|
-| AAB `3.0.12+42` | https://pixeldrain.com/u/9V1232Ye | `d4b5ebe54bbc33e1860f9311acd12ddf9a1a914363b85bdc2bb59004ce99a101` |
+| AAB `3.0.12+42` | https://pixeldrain.com/u/ti5cHWUi | `d4b5ebe54bbc33e1860f9311acd12ddf9a1a914363b85bdc2bb59004ce99a101` |
 | APK `3.0.12+42` | https://pixeldrain.com/u/GMYAf322 | `40574ef3b8ab118aca8637b258f1ad836320c38866dfb2962ecc7c732d0603c7` |
 
 The AAB is signed with the release keystore and includes the Impeller fix,
