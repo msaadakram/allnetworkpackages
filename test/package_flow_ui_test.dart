@@ -12,8 +12,16 @@ import 'dart:ui' show Tristate;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUpAll(() {
+    // Skip the first-launch disclaimer dialog in tests.
+    SharedPreferences.setMockInitialValues({
+      'tool_disclaimer_shown_v1': true,
+    });
+  });
+
   group('package flow UI', () {
     testWidgets('package list, search, and detail fit at 320px with 2x text', (
       tester,
@@ -96,8 +104,8 @@ void main() {
       expect(find.text('Welcome Back'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // Traverse the complete redesigned home page so the finder,
-      // recommendation cards, network grid, and footer are all laid out.
+      // Traverse the complete redesigned home page so the network
+      // grid and footer are all laid out.
       final homeScrollable = find
           .descendant(
             of: find.byType(CustomScrollView),
@@ -483,6 +491,14 @@ class FakePackageRepository implements PackageRepository {
     clearRequests++;
     favorites.clear();
   }
+
+  @override
+  Future<PackageSyncResult> syncPackages({bool force = false}) async =>
+      const PackageSyncResult(
+        updated: false,
+        version: 0,
+        message: 'Test repository does not sync.',
+      );
 
   @override
   Future<void> close() async {}

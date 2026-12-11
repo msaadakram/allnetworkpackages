@@ -4,8 +4,15 @@ import 'package:allnetworkpackages/models.dart';
 import 'package:allnetworkpackages/package_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUpAll(() {
+    // Skip the first-launch disclaimer dialog in tests.
+    SharedPreferences.setMockInitialValues({
+      'tool_disclaimer_shown_v1': true,
+    });
+  });
   testWidgets('renders the premium home screen', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -87,6 +94,14 @@ class _VisualRepository implements PackageRepository {
 
   @override
   Future<void> clearFavorites(int networkId) async {}
+
+  @override
+  Future<PackageSyncResult> syncPackages({bool force = false}) async =>
+      const PackageSyncResult(
+        updated: false,
+        version: 0,
+        message: 'Visual repository does not sync.',
+      );
 
   @override
   Future<void> close() async {}

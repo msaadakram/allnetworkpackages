@@ -15,8 +15,8 @@ class MobileNetwork {
     required this.headerAsset,
     required this.cardAsset,
     required this.bannerAsset,
-    required this.serviceCodes,
-  });
+    required List<String> serviceCodes,
+  }) : _defaultServiceCodes = serviceCodes;
 
   final int packageNetworkId;
   final String name;
@@ -29,7 +29,25 @@ class MobileNetwork {
   final String headerAsset;
   final String cardAsset;
   final String bannerAsset;
-  final List<String> serviceCodes;
+  final List<String> _defaultServiceCodes;
+
+  /// Server-synced service codes (admin-managed via the backend Packages
+  /// system), keyed by [packageNetworkId]. Falls back to the bundled
+  /// defaults until the first successful catalog sync.
+  static final Map<int, List<String>> _serviceCodeOverrides = {};
+
+  static void applyServiceCodeOverrides(Map<int, List<String>> overrides) {
+    _serviceCodeOverrides
+      ..clear()
+      ..addAll(overrides);
+  }
+
+  List<String> get serviceCodes =>
+      _serviceCodeOverrides[packageNetworkId] ?? _defaultServiceCodes;
+
+  static List<String> serviceCodesFor(int networkId) =>
+      _serviceCodeOverrides[networkId] ??
+      forPackageNetwork(networkId)._defaultServiceCodes;
 
   static const _jazzServiceCodes = <String>[
     '*111#',

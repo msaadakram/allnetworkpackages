@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
@@ -11,6 +13,9 @@ Future<void> main() async {
   final repository = SqlitePackageRepository();
   try {
     await repository.initialize();
+    // Quietly pull the admin-published package catalog when the server
+    // has a newer version. Offline installs simply keep the bundled data.
+    unawaited(repository.syncPackages());
     runApp(AllNetworkPackagesApp(repository: repository));
   } catch (error) {
     runApp(StartupFailureApp(error: error));

@@ -1,11 +1,27 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
+import 'backend_config.dart';
 import 'models.dart';
+
+/// Outcome of a catalog sync attempt against the backend Packages system.
+class PackageSyncResult {
+  const PackageSyncResult({
+    required this.updated,
+    required this.version,
+    required this.message,
+  });
+
+  final bool updated;
+  final int version;
+  final String message;
+}
 
 abstract interface class PackageRepository {
   Future<void> initialize();
@@ -24,6 +40,12 @@ abstract interface class PackageRepository {
   Future<bool> addFavorite(NetworkPackage package);
 
   Future<void> clearFavorites(int networkId);
+
+  /// Downloads the admin-published catalog from the backend and applies it
+  /// to the local database when it is newer than the stored version.
+  /// Favorites are always preserved. Never throws: failures are reported
+  /// in [PackageSyncResult.message] so offline use keeps working.
+  Future<PackageSyncResult> syncPackages({bool force = false});
 
   Future<void> close();
 }
@@ -84,6 +106,56 @@ class SqlitePackageRepository implements PackageRepository {
       'CREATE UNIQUE INDEX IF NOT EXISTS favorite_network_name '
       'ON FAVORITE(network, name)',
     );
+    // Admin-synced catalog state (created on top of the bundled seed DB,
+    // so existing installs keep working without a database reset).
+    await _database!.execute(
+      'CREATE TABLE IF NOT EXISTS SYNC_META (key TEXT PRIMARY KEY, value TEXT)',
+    );
+    await _database!.execute(
+      'CREATE TABLE IF NOT EXISTS SYNC_CATEGORIES '
+      '(offer INTEGER, name TEXT, pic TEXT, network INTEGER)',
+    );
+    await _database!.execute(
+      'CREATE TABLE IF NOT EXISTS SYNC_CODES '
+      '(network INTEGER PRIMARY KEY, codes TEXT)',
+    );
+    await _applyStoredServiceCodes();
+  }
+
+  Future<void> _applyStoredServiceCodes() async {
+    final rows = await _database!.query('SYNC_CODES');
+    if (rows.isEmpty) return;
+    final overrides = <int, List<String>>{};
+    for (final row in rows) {
+      final networkId = _asInt(row['network']);
+      final raw = row['codes']?.toString() ?? '';
+      if (networkId == null || raw.isEmpty) continue;
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          overrides[networkId] = [
+            for (final code in decoded) code.toString(),
+          ];
+        }
+      } catch (_) {
+        // Corrupt stored row: keep the bundled defaults for this network.
+      }
+    }
+    if (overrides.isNotEmpty) {
+      MobileNetwork.applyServiceCodeOverrides(overrides);
+    }
+  }
+
+  Future<int> _storedCatalogVersion() async {
+    final rows = await _database!.query(
+      'SYNC_META',
+      columns: const ['value'],
+      where: 'key = ?',
+      whereArgs: const ['packages_version'],
+      limit: 1,
+    );
+    if (rows.isEmpty) return 0;
+    return _asInt(rows.first['value']) ?? 0;
   }
 
   Database get _db {
@@ -96,7 +168,191 @@ class SqlitePackageRepository implements PackageRepository {
 
   @override
   Future<List<OfferCategory>> getCategories(int networkId) async {
-    return OfferCategory.forNetwork(networkId);
+    // Admin-synced categories win once a catalog sync has happened;
+    // the bundled defaults remain the offline fallback.
+    final rows = await _db.query(
+      'SYNC_CATEGORIES',
+      columns: const ['offer', 'name', 'pic'],
+      where: 'network = ?',
+      whereArgs: [networkId],
+      orderBy: 'offer',
+    );
+    if (rows.isEmpty) return OfferCategory.forNetwork(networkId);
+
+    final categories = <OfferCategory>[
+      for (final row in rows)
+        OfferCategory(
+          id: _asInt(row['offer']) ?? 0,
+          name: _asString(row['name']),
+          iconName: _asNullableString(row['pic']) ?? 'other',
+          networkId: networkId,
+          kind: OfferCategoryKind.package,
+        ),
+    ]..removeWhere((category) => category.id <= 0);
+    if (categories.isEmpty) return OfferCategory.forNetwork(networkId);
+
+    // The Favorite Offers entry is virtual (favorites live in their own
+    // table), exactly as in the bundled defaults.
+    categories.add(
+      OfferCategory(
+        id: categories.last.id + 1,
+        name: 'Favorite Offers',
+        iconName: 'fav',
+        networkId: networkId,
+        kind: OfferCategoryKind.favorite,
+      ),
+    );
+    return categories;
+  }
+
+  @override
+  Future<PackageSyncResult> syncPackages({bool force = false}) async {
+    var storedVersion = 0;
+    try {
+      storedVersion = await _storedCatalogVersion();
+      final dio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 30),
+          sendTimeout: const Duration(seconds: 15),
+        ),
+      );
+      final base = BackendConfig.baseUrl;
+
+      final manifestResponse = await dio.get<dynamic>(
+        '$base/api/packages/manifest',
+      );
+      final manifest = _asMap(manifestResponse.data);
+      if (manifest['success'] != true) {
+        throw StateError('Catalog manifest unavailable.');
+      }
+      final latestVersion = _asInt(manifest['version']) ?? 0;
+      if (latestVersion <= 0) {
+        return PackageSyncResult(
+          updated: false,
+          version: storedVersion,
+          message: 'No published catalog on the server yet.',
+        );
+      }
+      if (!force && storedVersion >= latestVersion) {
+        return PackageSyncResult(
+          updated: false,
+          version: storedVersion,
+          message: 'Packages are up to date (v$storedVersion).',
+        );
+      }
+
+      final syncResponse = await dio.get<dynamic>(
+        '$base/api/packages/sync',
+        queryParameters: {'version': storedVersion},
+      );
+      final body = _asMap(syncResponse.data);
+      if (body['success'] != true) {
+        throw StateError('Catalog sync unavailable.');
+      }
+      if (body['upToDate'] == true) {
+        return PackageSyncResult(
+          updated: false,
+          version: storedVersion,
+          message: 'Packages are up to date (v$storedVersion).',
+        );
+      }
+
+      final remoteVersion = _asInt(body['version']) ?? 0;
+      final packages = body['packages'];
+      if (remoteVersion <= 0 || packages is! List || packages.isEmpty) {
+        throw StateError('Catalog sync returned no packages.');
+      }
+      final categories = body['categories'] is List
+          ? body['categories'] as List
+          : const [];
+      final networks = body['networks'] is List ? body['networks'] as List : const [];
+
+      await _db.transaction((txn) async {
+        await txn.delete('PACKAGES');
+        final batch = txn.batch();
+        for (final entry in packages.whereType<Map>()) {
+          final pkg = Map<String, dynamic>.from(entry);
+          batch.insert('PACKAGES', {
+            'name': _asNullableString(pkg['name']),
+            'onnet': _asNullableString(pkg['onnet']),
+            'offnet': _asNullableString(pkg['offnet']),
+            'sms': _asNullableString(pkg['sms']),
+            'mbs': _asNullableString(pkg['mbs']),
+            'validity': pkg['validity'],
+            'price': _asNullableString(pkg['price']),
+            'send': _asNullableString(pkg['send']),
+            'activate': _asNullableString(pkg['activate']),
+            'deactivate': _asNullableString(pkg['deactivate']),
+            'detail': _asNullableString(pkg['detail']),
+            'pic': _asNullableString(pkg['pic']),
+            'offer': _asInt(pkg['offerId']),
+            'network': _asInt(pkg['networkId'])?.toString(),
+          });
+        }
+        await batch.commit(noResult: true);
+
+        await txn.delete('SYNC_CATEGORIES');
+        for (final entry in categories.whereType<Map>()) {
+          final category = Map<String, dynamic>.from(entry);
+          await txn.insert('SYNC_CATEGORIES', {
+            'offer': _asInt(category['offerId']),
+            'name': _asNullableString(category['name']),
+            'pic': _asNullableString(category['iconName']),
+            'network': _asInt(category['networkId']),
+          });
+        }
+
+        await txn.delete('SYNC_CODES');
+        for (final entry in networks.whereType<Map>()) {
+          final network = Map<String, dynamic>.from(entry);
+          final networkId = _asInt(network['networkId']);
+          final codes = network['serviceCodes'];
+          if (networkId == null || codes is! List || codes.isEmpty) continue;
+          await txn.insert('SYNC_CODES', {
+            'network': networkId,
+            'codes': jsonEncode([
+              for (final code in codes) code.toString(),
+            ]),
+          });
+        }
+
+        await _setMeta(txn, 'packages_version', remoteVersion.toString());
+        await _setMeta(txn, 'packages_hash', body['hash']?.toString() ?? '');
+        await _setMeta(
+          txn,
+          'packages_synced_at',
+          DateTime.now().toIso8601String(),
+        );
+      });
+
+      await _applyStoredServiceCodes();
+      return PackageSyncResult(
+        updated: true,
+        version: remoteVersion,
+        message:
+            'Packages updated to v$remoteVersion '
+            '(${packages.length} offers).',
+      );
+    } catch (_) {
+      return PackageSyncResult(
+        updated: false,
+        version: storedVersion,
+        message: 'Package update failed. Check your internet and try again.',
+      );
+    }
+  }
+
+  Future<void> _setMeta(Transaction txn, String key, String value) {
+    return txn.insert('SYNC_META', {
+      'key': key,
+      'value': value,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  static Map<String, dynamic> _asMap(dynamic data) {
+    if (data is Map) return Map<String, dynamic>.from(data);
+    return <String, dynamic>{};
   }
 
   @override

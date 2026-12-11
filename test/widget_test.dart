@@ -4,8 +4,15 @@ import 'package:allnetworkpackages/models.dart';
 import 'package:allnetworkpackages/package_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUpAll(() {
+    // Skip the first-launch disclaimer dialog in tests.
+    SharedPreferences.setMockInitialValues({
+      'tool_disclaimer_shown_v1': true,
+    });
+  });
   testWidgets('opens the native flow from splash to packages', (tester) async {
     final repository = FakePackageRepository();
 
@@ -168,6 +175,14 @@ class FakePackageRepository implements PackageRepository {
   Future<void> clearFavorites(int networkId) async {
     favorites.clear();
   }
+
+  @override
+  Future<PackageSyncResult> syncPackages({bool force = false}) async =>
+      const PackageSyncResult(
+        updated: false,
+        version: 0,
+        message: 'Test repository does not sync.',
+      );
 
   @override
   Future<void> close() async {}

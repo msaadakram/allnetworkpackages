@@ -3,10 +3,12 @@ import 'package:flutter/services.dart';
 
 import 'app_actions.dart';
 import 'app_theme.dart';
+import 'info_screens.dart';
 import 'models.dart';
 import 'network_screen.dart';
 import 'package_repository.dart';
 import 'premium_ui.dart';
+import 'tools_screen.dart';
 
 /// A storefront-style home screen for network packages.
 ///
@@ -23,13 +25,19 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _searchController = TextEditingController();
-  final _finderKey = GlobalKey();
   final _browseKey = GlobalKey();
 
   String _query = '';
-  String _usage = 'Everyday';
-  String _priority = 'Data';
-  String _frequency = 'Monthly';
+
+  @override
+  void initState() {
+    super.initState();
+    // First-launch public-data disclaimer for the SIM search tools
+    // (shown once, then remembered — mirrors the SIM Owner app).
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => ToolDisclaimer.showIfNeeded(context),
+    );
+  }
 
   @override
   void dispose() {
@@ -43,20 +51,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return MobileNetwork.all
         .where((network) => network.name.toLowerCase().contains(query))
         .toList(growable: false);
-  }
-
-  List<MobileNetwork> get _recommendedNetworks {
-    final seed = '$_usage$_priority$_frequency'.codeUnits.fold<int>(
-      0,
-      (value, unit) => value + unit,
-    );
-    final result = <MobileNetwork>[];
-    for (var index = 0; index < 3; index++) {
-      result.add(
-        MobileNetwork.all[(seed + index * 2) % MobileNetwork.all.length],
-      );
-    }
-    return result;
   }
 
   @override
@@ -73,7 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        drawer: const Drawer(child: _MainDrawer()),
+        drawer: Drawer(child: _MainDrawer(repository: widget.repository)),
         body: Builder(
           builder: (scaffoldContext) => PremiumBackdrop(
             child: SafeArea(
@@ -97,31 +91,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
                           child: _HeroSection(
-                            finderKey: _finderKey,
-                            browseKey: _browseKey,
-                            onFindPackage: () => _scrollTo(_finderKey),
+                            onFindPackage: () => _scrollTo(_browseKey),
                             onBrowse: () => _scrollTo(_browseKey),
                             onNetworkTap: _openNetwork,
                           ),
                         ),
                       ),
                       const SliverToBoxAdapter(child: _ValueMarquee()),
-                      SliverToBoxAdapter(
-                        child: _FinderSection(
-                          key: _finderKey,
-                          usage: _usage,
-                          priority: _priority,
-                          frequency: _frequency,
-                          recommendations: _recommendedNetworks,
-                          onUsageChanged: (value) =>
-                              setState(() => _usage = value),
-                          onPriorityChanged: (value) =>
-                              setState(() => _priority = value),
-                          onFrequencyChanged: (value) =>
-                              setState(() => _frequency = value),
-                          onNetworkTap: _openNetwork,
-                        ),
-                      ),
+                      const SliverToBoxAdapter(child: ToolsHomeSection()),
                       SliverToBoxAdapter(
                         child: _PackageSection(
                           key: _browseKey,
@@ -227,15 +204,11 @@ class _PromoStrip extends StatelessWidget {
 
 class _HeroSection extends StatelessWidget {
   const _HeroSection({
-    required this.finderKey,
-    required this.browseKey,
     required this.onFindPackage,
     required this.onBrowse,
     required this.onNetworkTap,
   });
 
-  final GlobalKey finderKey;
-  final GlobalKey browseKey;
   final VoidCallback onFindPackage;
   final VoidCallback onBrowse;
   final ValueChanged<MobileNetwork> onNetworkTap;
@@ -732,408 +705,6 @@ class _ValueMarquee extends StatelessWidget {
               ),
             ],
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FinderSection extends StatelessWidget {
-  const _FinderSection({
-    super.key,
-    required this.usage,
-    required this.priority,
-    required this.frequency,
-    required this.recommendations,
-    required this.onUsageChanged,
-    required this.onPriorityChanged,
-    required this.onFrequencyChanged,
-    required this.onNetworkTap,
-  });
-
-  final String usage;
-  final String priority;
-  final String frequency;
-  final List<MobileNetwork> recommendations;
-  final ValueChanged<String> onUsageChanged;
-  final ValueChanged<String> onPriorityChanged;
-  final ValueChanged<String> onFrequencyChanged;
-  final ValueChanged<MobileNetwork> onNetworkTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: AppColors.primaryDeep,
-      padding: const EdgeInsets.fromLTRB(18, 40, 18, 44),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 760;
-          final questions = _FinderQuestions(
-            usage: usage,
-            priority: priority,
-            frequency: frequency,
-            onUsageChanged: onUsageChanged,
-            onPriorityChanged: onPriorityChanged,
-            onFrequencyChanged: onFrequencyChanged,
-          );
-          final matches = _MatchCards(
-            networks: recommendations,
-            onNetworkTap: onNetworkTap,
-          );
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'FIND YOUR FIT',
-                style: TextStyle(
-                  color: AppColors.primaryBright,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.8,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'THREE QUESTIONS.\nTHREE NETWORKS.',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: wide ? 43 : 31,
-                  fontWeight: FontWeight.w900,
-                  height: 0.98,
-                  letterSpacing: -1.5,
-                ),
-              ),
-              const SizedBox(height: 14),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 470),
-                child: Text(
-                  'Tell us how you use your phone. We will point you toward the '
-                  'networks and packages that fit your routine.',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.72),
-                    fontSize: 13,
-                    height: 1.45,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 30),
-              if (wide)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 6, child: questions),
-                    const SizedBox(width: 28),
-                    Expanded(flex: 5, child: matches),
-                  ],
-                )
-              else ...[
-                questions,
-                const SizedBox(height: 30),
-                matches,
-              ],
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _FinderQuestions extends StatelessWidget {
-  const _FinderQuestions({
-    required this.usage,
-    required this.priority,
-    required this.frequency,
-    required this.onUsageChanged,
-    required this.onPriorityChanged,
-    required this.onFrequencyChanged,
-  });
-
-  final String usage;
-  final String priority;
-  final String frequency;
-  final ValueChanged<String> onUsageChanged;
-  final ValueChanged<String> onPriorityChanged;
-  final ValueChanged<String> onFrequencyChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _Question(
-          number: '01',
-          question: 'How do you use your phone?',
-          options: const ['Light', 'Everyday', 'Heavy'],
-          value: usage,
-          onChanged: onUsageChanged,
-        ),
-        const SizedBox(height: 18),
-        _Question(
-          number: '02',
-          question: 'What matters most?',
-          options: const ['Minutes', 'Data', 'Balance'],
-          value: priority,
-          onChanged: onPriorityChanged,
-        ),
-        const SizedBox(height: 18),
-        _Question(
-          number: '03',
-          question: 'How often do you recharge?',
-          options: const ['Weekly', 'Monthly', 'Flexible'],
-          value: frequency,
-          onChanged: onFrequencyChanged,
-        ),
-      ],
-    );
-  }
-}
-
-class _Question extends StatelessWidget {
-  const _Question({
-    required this.number,
-    required this.question,
-    required this.options,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String number;
-  final String question;
-  final List<String> options;
-  final String value;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              number,
-              style: const TextStyle(
-                color: AppColors.primaryBright,
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                question,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final option in options)
-              _ChoiceChip(
-                label: option,
-                selected: option == value,
-                onTap: () => onChanged(option),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _ChoiceChip extends StatelessWidget {
-  const _ChoiceChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected ? AppColors.primaryBright : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: selected
-                    ? AppColors.primaryBright
-                    : Colors.white.withValues(alpha: 0.22),
-              ),
-            ),
-            child: Text(
-              label,
-              style: TextStyle(
-                color: selected ? AppColors.primaryDeep : Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MatchCards extends StatelessWidget {
-  const _MatchCards({required this.networks, required this.onNetworkTap});
-
-  final List<MobileNetwork> networks;
-  final ValueChanged<MobileNetwork> onNetworkTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'YOUR TOP MATCHES',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Based on your answers',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.58),
-                    fontSize: 9,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          for (var index = 0; index < networks.length; index++) ...[
-            _MatchCard(
-              network: networks[index],
-              score: 98 - index * 4,
-              onTap: () => onNetworkTap(networks[index]),
-            ),
-            if (index != networks.length - 1) const SizedBox(height: 8),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _MatchCard extends StatelessWidget {
-  const _MatchCard({
-    required this.network,
-    required this.score,
-    required this.onTap,
-  });
-
-  final MobileNetwork network;
-  final int score;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.primaryBright,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Row(
-            children: [
-              Container(
-                width: 60,
-                height: 68,
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Image.asset(network.cardAsset, fit: BoxFit.contain),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$score% MATCH',
-                      style: const TextStyle(
-                        color: AppColors.primaryDeep,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.7,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      network.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.primaryDeep,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    const Text(
-                      'Call • SMS • Internet',
-                      maxLines: 2,
-                      style: TextStyle(
-                        color: AppColors.primaryDeep,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.add_circle_rounded,
-                color: AppColors.primaryDeep,
-                size: 26,
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -1765,7 +1336,7 @@ class _Footer extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            'VERSION 3.0.12',
+            'VERSION 3.2.0',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.44),
@@ -1781,7 +1352,9 @@ class _Footer extends StatelessWidget {
 }
 
 class _MainDrawer extends StatelessWidget {
-  const _MainDrawer();
+  const _MainDrawer({required this.repository});
+
+  final PackageRepository repository;
 
   @override
   Widget build(BuildContext context) {
@@ -1852,6 +1425,22 @@ class _MainDrawer extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: [
                   _DrawerItem(
+                    icon: Icons.cloud_download_rounded,
+                    label: 'Update Packages',
+                    onTap: () => _select(
+                      context,
+                      () => _updatePackages(context),
+                    ),
+                  ),
+                  _DrawerItem(
+                    icon: Icons.build_rounded,
+                    label: 'SIM Tools',
+                    onTap: () => _select(
+                      context,
+                      () => openTool(context, (_) => const ToolsScreen()),
+                    ),
+                  ),
+                  _DrawerItem(
                     icon: Icons.share_rounded,
                     label: 'Share this app',
                     onTap: () => _select(context, () => _shareApp(context)),
@@ -1885,7 +1474,7 @@ class _MainDrawer extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 18),
               child: Text(
-                'VERSION 3.0.12',
+                'VERSION 3.2.0',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppColors.textMuted,
@@ -1910,6 +1499,13 @@ class _MainDrawer extends StatelessWidget {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _updatePackages(BuildContext context) async {
+    _showMessage(context, 'Checking for package updates…');
+    final result = await repository.syncPackages(force: true);
+    if (!context.mounted) return;
+    _showMessage(context, result.message);
   }
 
   Future<void> _shareApp(BuildContext context) async {
@@ -1990,7 +1586,7 @@ class _MainDrawer extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('About'),
         content: const Text(
-          'All Network Packages\nversion: 3.0.12\n\n'
+          'All Network Packages\nversion: 3.2.0\n\n'
           'The latest Call, SMS, Internet and other offers from all major '
           'networks in Pakistan. Packages are updated at the end of each month.',
         ),
