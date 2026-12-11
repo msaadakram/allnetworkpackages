@@ -3,6 +3,7 @@ import 'package:allnetworkpackages/favorites_screen.dart';
 import 'package:allnetworkpackages/home_screen.dart';
 import 'package:allnetworkpackages/models.dart';
 import 'package:allnetworkpackages/network_screen.dart';
+import 'package:allnetworkpackages/official_webview_screen.dart';
 import 'package:allnetworkpackages/package_detail_screen.dart';
 import 'package:allnetworkpackages/package_repository.dart';
 import 'package:allnetworkpackages/package_screen.dart';
@@ -12,14 +13,13 @@ import 'dart:ui' show Tristate;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUpAll(() {
     // Skip the first-launch disclaimer dialog in tests.
-    SharedPreferences.setMockInitialValues({
-      'tool_disclaimer_shown_v1': true,
-    });
+    SharedPreferences.setMockInitialValues({'tool_disclaimer_shown_v1': true});
   });
 
   group('package flow UI', () {
@@ -120,7 +120,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('OUR COMPANIES'), findsOneWidget);
       expect(find.text('6 COMPANIES'), findsOneWidget);
-      expect(find.text('COMPANY 01'), findsOneWidget);
+      expect(find.text(MobileNetwork.jazz.tagline), findsOneWidget);
       expect(find.text('LIVE OFFERS'), findsNWidgets(6));
       expect(find.text('Call'), findsNWidgets(6));
       expect(find.text('SMS'), findsNWidgets(6));
@@ -155,6 +155,41 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(repository.packageRequests, 0);
+    });
+
+    testWidgets('official packages page opens in webview', (tester) async {
+      final repository = FakePackageRepository(packages: const [testPackage]);
+
+      await _pumpFlowScreen(
+        tester,
+        NetworkScreen(network: MobileNetwork.jazz, repository: repository),
+        size: const Size(390, 1200),
+        textScale: 1,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Official Packages Page'), findsOneWidget);
+      expect(
+        MobileNetwork.jazz.officialPackagesUrl,
+        'https://www.jazz.com.pk/packages',
+      );
+
+      await tester.tap(find.text('Official Packages Page'));
+      // Do not pumpAndSettle: the WebView load/progress never completes
+      // in a widget test. A few frames are enough to verify navigation.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(OfficialWebViewScreen), findsOneWidget);
+      expect(find.text('Jazz Official Packages'), findsOneWidget);
+      // A real WebView platform only exists on device; in tests the
+      // screen must degrade to its error state instead of crashing.
+      expect(
+        find.byType(WebViewWidget).evaluate().isNotEmpty ||
+            find.text('Could not load page').evaluate().isNotEmpty,
+        isTrue,
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('company card opens its network offers', (tester) async {

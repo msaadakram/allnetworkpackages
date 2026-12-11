@@ -19,7 +19,7 @@ class CategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NeumorphicSurface(
-      radius: 22,
+      radius: 20,
       depth: 5,
       padding: const EdgeInsets.all(14),
       onTap: onTap,
@@ -141,10 +141,10 @@ class PackageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return NeumorphicSurface(
       margin: const EdgeInsets.fromLTRB(16, 7, 16, 9),
-      radius: 24,
+      radius: 20,
       depth: 5,
       color: AppColors.surfaceBright,
-      padding: const EdgeInsets.fromLTRB(17, 17, 17, 16),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 17),
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

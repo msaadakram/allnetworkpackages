@@ -31,6 +31,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Jazz Offers'), findsOneWidget);
+    // Categories sit below the official-page button; scroll to them.
+    await tester.scrollUntilVisible(
+      find.text('Call/Hybrid Offers'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Call/Hybrid Offers'), findsOneWidget);
 
     await tester.tap(find.text('Call/Hybrid Offers'));
@@ -47,6 +59,17 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.bySemanticsLabel('Jazz'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Call/Hybrid Offers'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Call/Hybrid Offers'));
     await tester.pumpAndSettle();

@@ -6,6 +6,7 @@ import 'app_theme.dart';
 import 'app_widgets.dart';
 import 'favorites_screen.dart';
 import 'models.dart';
+import 'official_webview_screen.dart';
 import 'package_repository.dart';
 import 'package_screen.dart';
 import 'premium_ui.dart';
@@ -139,6 +140,15 @@ class NetworkScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (network.officialPackagesUrl.isNotEmpty) ...[
+                        const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                        SliverPadding(
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          sliver: SliverToBoxAdapter(
+                            child: _OfficialPageButton(network: network),
+                          ),
+                        ),
+                      ],
                       const SliverToBoxAdapter(child: SizedBox(height: 20)),
                       SliverPadding(
                         padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -272,6 +282,99 @@ class NetworkScreen extends StatelessWidget {
   }
 }
 
+/// Opens the network's official packages page in the in-app WebView.
+void openOfficialPackagesPage(BuildContext context, MobileNetwork network) {
+  if (network.officialPackagesUrl.isEmpty) return;
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => OfficialWebViewScreen(
+        title: '${network.name} Official Packages',
+        url: network.officialPackagesUrl,
+      ),
+    ),
+  );
+}
+
+class _OfficialPageButton extends StatelessWidget {
+  const _OfficialPageButton({required this.network});
+
+  final MobileNetwork network;
+
+  @override
+  Widget build(BuildContext context) {
+    final host = Uri.tryParse(network.officialPackagesUrl)?.host ?? '';
+    return Semantics(
+      button: true,
+      label: 'View packages on the official ${network.name} website',
+      child: NeumorphicSurface(
+        radius: 20,
+        depth: 5,
+        color: AppColors.surfaceBright,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        onTap: () => openOfficialPackagesPage(context, network),
+        child: Row(
+          children: [
+            NeumorphicInset(
+              radius: 14,
+              depth: 4,
+              padding: const EdgeInsets.all(10),
+              child: Icon(
+                Icons.language_rounded,
+                color: network.primaryDarkColor,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Official Packages Page',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    host.isEmpty
+                        ? 'Opens in the app browser'
+                        : '$host — opens in the app',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: network.primaryColor,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.arrow_forward_rounded,
+                color: Colors.white,
+                size: 16,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _QuickAction extends StatelessWidget {
   const _QuickAction({
     required this.icon,
@@ -396,6 +499,16 @@ class _NetworkDrawer extends StatelessWidget {
                     title: 'Balance share',
                     onTap: () => _select(context, () => _shareBalance(context)),
                   ),
+                  if (network.officialPackagesUrl.isNotEmpty)
+                    _drawerItem(
+                      context,
+                      icon: Icons.language_rounded,
+                      title: 'Official packages page',
+                      onTap: () => _select(
+                        context,
+                        () => openOfficialPackagesPage(context, network),
+                      ),
+                    ),
                 ],
               ),
             ),

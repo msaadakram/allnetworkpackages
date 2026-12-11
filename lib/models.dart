@@ -16,6 +16,8 @@ class MobileNetwork {
     required this.cardAsset,
     required this.bannerAsset,
     required List<String> serviceCodes,
+    this.tagline = '',
+    this.officialPackagesUrl = '',
   }) : _defaultServiceCodes = serviceCodes;
 
   final int packageNetworkId;
@@ -30,6 +32,14 @@ class MobileNetwork {
   final String cardAsset;
   final String bannerAsset;
   final List<String> _defaultServiceCodes;
+
+  /// One-line description shown on the company card (e.g. in the home
+  /// companies grid). Empty for networks without copy yet.
+  final String tagline;
+
+  /// Official packages/offers page for this network, opened in the
+  /// in-app WebView from the network screen. Empty hides the option.
+  final String officialPackagesUrl;
 
   /// Server-synced service codes (admin-managed via the backend Packages
   /// system), keyed by [packageNetworkId]. Falls back to the bundled
@@ -63,6 +73,8 @@ class MobileNetwork {
   static const jazz = MobileNetwork(
     packageNetworkId: 1,
     name: 'Jazz',
+    officialPackagesUrl: 'https://www.jazz.com.pk/packages',
+    tagline: 'Pakistan\'s largest network — prepaid & postpaid bundles.',
     flowTitle: 'Jazz',
     shareTitle: 'Jazz or Warid',
     primaryColor: Color(0xFF610407),
@@ -78,6 +90,8 @@ class MobileNetwork {
   static const warid = MobileNetwork(
     packageNetworkId: 1,
     name: 'Warid',
+    officialPackagesUrl: 'https://www.jazz.com.pk/packages',
+    tagline: 'Jazz/Warid prepaid bundles, devices & SIM offers.',
     flowTitle: 'Jazz',
     shareTitle: 'Jazz or Warid',
     primaryColor: Color(0xFF610407),
@@ -93,6 +107,8 @@ class MobileNetwork {
   static const ufone = MobileNetwork(
     packageNetworkId: 2,
     name: 'Ufone',
+    officialPackagesUrl: 'https://www.ufone.com/prepaid',
+    tagline: 'Prepaid & postpaid offers with nationwide coverage.',
     flowTitle: 'Ufone',
     shareTitle: 'Ufone',
     primaryColor: Color(0xFFFB6E00),
@@ -117,6 +133,8 @@ class MobileNetwork {
   static const telenor = MobileNetwork(
     packageNetworkId: 3,
     name: 'Telenor',
+    officialPackagesUrl: 'https://www.telenor.com.pk/packages',
+    tagline: 'Everyday call, SMS and internet packages.',
     flowTitle: 'Telenor',
     shareTitle: 'Telenor',
     primaryColor: Color(0xFF00A4F0),
@@ -141,6 +159,8 @@ class MobileNetwork {
   static const zong = MobileNetwork(
     packageNetworkId: 4,
     name: 'Zong',
+    officialPackagesUrl: 'https://www.zong.com.pk/packages',
+    tagline: '4G internet, hybrid offers & device bundles.',
     flowTitle: 'Zong',
     shareTitle: 'Zong',
     primaryColor: Color(0xFF73AB28),
@@ -165,6 +185,9 @@ class MobileNetwork {
   static const ptcl = MobileNetwork(
     packageNetworkId: 5,
     name: 'PTCL',
+    officialPackagesUrl:
+        'https://ptcl.com.pk/Home/PageDetail?ItemId=124&linkId=191',
+    tagline: 'Broadband, telephone & Smart TV packages.',
     flowTitle: 'Ptcl',
     shareTitle: 'PTCL',
     primaryColor: Color(0xFF006115),

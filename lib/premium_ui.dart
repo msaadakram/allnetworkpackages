@@ -49,7 +49,11 @@ class PremiumBackdrop extends StatelessWidget {
           const Positioned(
             top: -132,
             right: -84,
-            child: _GlowOrb(size: 305, color: AppColors.primaryBright, alpha: 0.3),
+            child: _GlowOrb(
+              size: 305,
+              color: AppColors.primaryBright,
+              alpha: 0.3,
+            ),
           ),
           const Positioned(
             top: 178,
@@ -69,7 +73,11 @@ class PremiumBackdrop extends StatelessWidget {
           const Positioned(
             bottom: 132,
             left: -64,
-            child: _GlowOrb(size: 150, color: AppColors.primaryBright, alpha: 0.14),
+            child: _GlowOrb(
+              size: 150,
+              color: AppColors.primaryBright,
+              alpha: 0.14,
+            ),
           ),
           // Faint staggered dot lattice for texture.
           const Positioned.fill(child: CustomPaint(painter: _DotGridPainter())),
@@ -81,7 +89,11 @@ class PremiumBackdrop extends StatelessWidget {
 }
 
 class _GlowOrb extends StatelessWidget {
-  const _GlowOrb({required this.size, required this.color, required this.alpha});
+  const _GlowOrb({
+    required this.size,
+    required this.color,
+    required this.alpha,
+  });
 
   final double size;
   final Color color;
@@ -118,7 +130,8 @@ class _DotGridPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const spacing = 24.0;
     const radius = 1.15;
-    final dot = Paint()..color = const Color(0xFF0A3B26).withValues(alpha: 0.055);
+    final dot = Paint()
+      ..color = const Color(0xFF0A3B26).withValues(alpha: 0.055);
     var row = 0;
     for (var y = spacing / 2; y < size.height; y += spacing, row++) {
       final offset = row.isEven ? 0.0 : spacing / 2;
@@ -182,7 +195,7 @@ class _NeumorphicSurfaceState extends State<NeumorphicSurface> {
     final content = Padding(padding: widget.padding, child: widget.child);
     final effectiveBorder =
         widget.border ??
-        Border.all(color: AppColors.outline.withValues(alpha: 0.72));
+        Border.all(color: AppColors.outline.withValues(alpha: 0.55));
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 130),
@@ -197,16 +210,18 @@ class _NeumorphicSurfaceState extends State<NeumorphicSurface> {
         boxShadow: _pressed
             ? [
                 BoxShadow(
-                  color: widget.shadowColor.withValues(alpha: 0.14),
-                  offset: const Offset(0, 2),
-                  blurRadius: widget.depth * 0.55,
+                  color: widget.shadowColor.withValues(alpha: 0.07),
+                  offset: const Offset(0, 1),
+                  blurRadius: widget.depth * 0.9,
                 ),
               ]
             : [
+                // Soft, diffused elevation (modern production card look)
+                // instead of the older offset neumorphic shadow.
                 BoxShadow(
-                  color: widget.shadowColor.withValues(alpha: 0.24),
-                  offset: Offset(widget.depth * 0.22, widget.depth * 0.28),
-                  blurRadius: widget.depth * 0.78,
+                  color: widget.shadowColor.withValues(alpha: 0.11),
+                  offset: Offset(0, widget.depth * 0.5),
+                  blurRadius: widget.depth * 1.15,
                 ),
               ],
       ),
@@ -268,12 +283,12 @@ class NeumorphicInset extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         border:
             border ??
-            Border.all(color: AppColors.outline.withValues(alpha: 0.7)),
+            Border.all(color: AppColors.outline.withValues(alpha: 0.55)),
         boxShadow: [
           BoxShadow(
-            color: shadowColor.withValues(alpha: 0.16),
+            color: shadowColor.withValues(alpha: 0.07),
             offset: const Offset(0, 2),
-            blurRadius: depth * 0.6,
+            blurRadius: depth * 1.0,
           ),
         ],
       ),
@@ -976,11 +991,7 @@ class _CometArcPainter extends CustomPainter {
         ..color = AppColors.primaryBright.withValues(alpha: 0.9)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
     );
-    canvas.drawCircle(
-      head,
-      stroke * 0.52,
-      Paint()..color = AppColors.white,
-    );
+    canvas.drawCircle(head, stroke * 0.52, Paint()..color = AppColors.white);
   }
 
   @override
@@ -1025,7 +1036,8 @@ class _PremiumShimmerTextState extends State<PremiumShimmerText>
 
   @override
   Widget build(BuildContext context) {
-    final style = widget.style ??
+    final style =
+        widget.style ??
         const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,

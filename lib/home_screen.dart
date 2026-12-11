@@ -816,7 +816,7 @@ class _PackageSection extends StatelessWidget {
                     ? 2
                     : 1;
                 final itemHeight =
-                    280 + (textScale - 1).clamp(0.0, 2.0).toDouble() * 150;
+                    336 + (textScale - 1).clamp(0.0, 2.0).toDouble() * 160;
                 return GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -831,7 +831,6 @@ class _PackageSection extends StatelessWidget {
                     final network = networks[index];
                     return _NetworkCard(
                       network: network,
-                      index: index,
                       onTap: () => onNetworkTap(network),
                     );
                   },
@@ -897,35 +896,29 @@ class _PackageSearch extends StatelessWidget {
 }
 
 class _NetworkCard extends StatelessWidget {
-  const _NetworkCard({
-    required this.network,
-    required this.index,
-    required this.onTap,
-  });
+  const _NetworkCard({required this.network, required this.onTap});
 
   final MobileNetwork network;
-  final int index;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: network.name,
-      image: true,
+      label: network.tagline.isEmpty
+          ? network.name
+          : '${network.name}. ${network.tagline}',
       button: true,
       child: Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: network.primaryColor.withValues(alpha: 0.2),
-          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.outline.withValues(alpha: 0.55)),
           boxShadow: [
             BoxShadow(
-              color: AppColors.shadow.withValues(alpha: 0.18),
+              color: AppColors.shadow.withValues(alpha: 0.1),
               blurRadius: 18,
-              offset: const Offset(0, 8),
+              offset: const Offset(0, 7),
             ),
           ],
         ),
@@ -933,62 +926,71 @@ class _NetworkCard extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             onTap: onTap,
+            splashColor: network.primaryColor.withValues(alpha: 0.06),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _CompanyBrand(network: network, index: index),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          network.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.primaryDeep,
-                            fontSize: 21,
-                            fontWeight: FontWeight.w900,
-                            height: 1.05,
-                            letterSpacing: -0.4,
-                          ),
-                        ),
-                      ),
-                      _RoundArrow(color: network.primaryColor),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Mobile network partner',
+                  _CompanyBrand(network: network),
+                  const SizedBox(height: 14),
+                  Text(
+                    network.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w500,
+                    style: const TextStyle(
+                      color: AppColors.primaryDeep,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  const Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
+                  const SizedBox(height: 4),
+                  Text(
+                    network.tagline,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    height: 1,
+                    color: AppColors.outline.withValues(alpha: 0.45),
+                  ),
+                  const SizedBox(height: 12),
+                  const Row(
                     children: [
-                      _ServiceChip(label: 'Call', icon: Icons.call_rounded),
-                      _ServiceChip(label: 'SMS', icon: Icons.sms_rounded),
-                      _ServiceChip(
-                        label: 'Internet',
-                        icon: Icons.language_rounded,
+                      Expanded(
+                        child: _ServiceStat(
+                          label: 'Call',
+                          icon: Icons.call_rounded,
+                        ),
+                      ),
+                      Expanded(
+                        child: _ServiceStat(
+                          label: 'SMS',
+                          icon: Icons.sms_rounded,
+                        ),
+                      ),
+                      Expanded(
+                        child: _ServiceStat(
+                          label: 'Internet',
+                          icon: Icons.language_rounded,
+                        ),
                       ),
                     ],
                   ),
+                  const Spacer(),
                   const SizedBox(height: 12),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 9,
+                      horizontal: 14,
+                      vertical: 11,
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.primaryDeep,
@@ -1003,15 +1005,15 @@ class _NetworkCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
-                        Icon(
-                          Icons.arrow_forward_rounded,
+                        _RoundArrow(
                           color: AppColors.primaryBright,
-                          size: 15,
+                          iconColor: AppColors.primaryDeep,
+                          size: 24,
                         ),
                       ],
                     ),
@@ -1027,64 +1029,59 @@ class _NetworkCard extends StatelessWidget {
 }
 
 class _CompanyBrand extends StatelessWidget {
-  const _CompanyBrand({required this.network, required this.index});
+  const _CompanyBrand({required this.network});
 
   final MobileNetwork network;
-  final int index;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 100,
+      height: 82,
       width: double.infinity,
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
       decoration: BoxDecoration(
-        color: network.backgroundColor.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(17),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            network.backgroundColor.withValues(alpha: 0.16),
+            network.backgroundColor.withValues(alpha: 0.05),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Image.asset(network.cardAsset, height: 62, fit: BoxFit.contain),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.78),
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(
+                color: AppColors.outline.withValues(alpha: 0.45),
+              ),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
+                _LiveDot(),
+                SizedBox(width: 5),
                 Text(
-                  'COMPANY ${(index + 1).toString().padLeft(2, '0')}',
+                  'LIVE OFFERS',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: network.primaryDarkColor,
-                    fontSize: 8,
+                    color: AppColors.primaryDeep,
+                    fontSize: 8.5,
                     fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
+                    letterSpacing: 0.6,
                   ),
-                ),
-                const Spacer(),
-                const Row(
-                  children: [
-                    _LiveDot(),
-                    SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        'LIVE OFFERS',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppColors.primaryDeep,
-                          fontSize: 8,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                  ],
                 ),
               ],
             ),
-          ),
-          Image.asset(
-            network.cardAsset,
-            width: 100,
-            height: 76,
-            fit: BoxFit.contain,
           ),
         ],
       ),
@@ -1109,56 +1106,65 @@ class _LiveDot extends StatelessWidget {
 }
 
 class _RoundArrow extends StatelessWidget {
-  const _RoundArrow({required this.color});
+  const _RoundArrow({
+    required this.color,
+    this.iconColor = Colors.white,
+    this.size = 30,
+  });
 
   final Color color;
+  final Color iconColor;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 30,
-      height: 30,
+      width: size,
+      height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      child: const Icon(
-        Icons.arrow_outward_rounded,
-        color: Colors.white,
-        size: 16,
+      child: Icon(
+        Icons.arrow_forward_rounded,
+        color: iconColor,
+        size: size * 0.58,
       ),
     );
   }
 }
 
-class _ServiceChip extends StatelessWidget {
-  const _ServiceChip({required this.label, required this.icon});
+class _ServiceStat extends StatelessWidget {
+  const _ServiceStat({required this.label, required this.icon});
 
   final String label;
   final IconData icon;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: AppColors.outline.withValues(alpha: 0.7)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: AppColors.primary, size: 12),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.primaryDeep,
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-            ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: AppColors.outline.withValues(alpha: 0.5)),
           ),
-        ],
-      ),
+          child: Icon(icon, color: AppColors.primary, size: 17),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: AppColors.primaryDeep,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1336,7 +1342,7 @@ class _Footer extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            'VERSION 3.2.0',
+            'VERSION 3.2.1',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.44),
@@ -1427,10 +1433,8 @@ class _MainDrawer extends StatelessWidget {
                   _DrawerItem(
                     icon: Icons.cloud_download_rounded,
                     label: 'Update Packages',
-                    onTap: () => _select(
-                      context,
-                      () => _updatePackages(context),
-                    ),
+                    onTap: () =>
+                        _select(context, () => _updatePackages(context)),
                   ),
                   _DrawerItem(
                     icon: Icons.build_rounded,
@@ -1474,7 +1478,7 @@ class _MainDrawer extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 18),
               child: Text(
-                'VERSION 3.2.0',
+                'VERSION 3.2.1',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppColors.textMuted,
@@ -1586,7 +1590,7 @@ class _MainDrawer extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('About'),
         content: const Text(
-          'All Network Packages\nversion: 3.2.0\n\n'
+          'All Network Packages\nversion: 3.2.1\n\n'
           'The latest Call, SMS, Internet and other offers from all major '
           'networks in Pakistan. Packages are updated at the end of each month.',
         ),
