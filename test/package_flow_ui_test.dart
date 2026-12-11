@@ -3,7 +3,10 @@ import 'package:allnetworkpackages/favorites_screen.dart';
 import 'package:allnetworkpackages/home_screen.dart';
 import 'package:allnetworkpackages/models.dart';
 import 'package:allnetworkpackages/network_screen.dart';
+import 'package:allnetworkpackages/lookup_api.dart';
 import 'package:allnetworkpackages/official_webview_screen.dart';
+import 'package:allnetworkpackages/paid_lookup_screen.dart';
+import 'package:allnetworkpackages/sim_search_screen.dart';
 import 'package:allnetworkpackages/package_detail_screen.dart';
 import 'package:allnetworkpackages/package_repository.dart';
 import 'package:allnetworkpackages/package_screen.dart';
@@ -188,6 +191,143 @@ void main() {
         find.byType(WebViewWidget).evaluate().isNotEmpty ||
             find.text('Could not load page').evaluate().isNotEmpty,
         isTrue,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('search with no records offers paid lookup', (tester) async {
+      await _pumpFlowScreen(
+        tester,
+        SimSearchScreen(
+          searcher: (_) async => throw Exception('No Records Found'),
+        ),
+        size: const Size(390, 1000),
+        textScale: 1,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), '03001234567');
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No records found'), findsOneWidget);
+      expect(find.text('Request a paid lookup'), findsOneWidget);
+
+      await tester.tap(find.text('Request a paid lookup'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(PaidLookupScreen), findsOneWidget);
+      expect(find.text('03001234567'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('paid lookup shows wallet details and delivered owner', (
+      tester,
+    ) async {
+      await _pumpFlowScreen(
+        tester,
+        PaidLookupScreen(
+          listLoader: () async => LookupListResult(
+            payment: const LookupPaymentInfo(
+              amountPkr: 500,
+              etaHours: 5,
+              methods: [
+                LookupPaymentMethod(
+                  id: 'jazzcash',
+                  name: 'JazzCash',
+                  number: '03001112222',
+                  accountName: 'Test Wallet',
+                ),
+              ],
+              instructions: [
+                'Send exactly Rs 500 to one of the wallets shown.',
+                'Keep the successful payment screenshot.',
+              ],
+            ),
+            requests: [
+              LookupRequest(
+                id: 'r1',
+                lookupCode: 'SIM-TEST1',
+                simNumber: '03001234567',
+                amountPkr: 500,
+                status: 'awaiting_receipt',
+                etaHours: 5,
+                ownerData: null,
+                adminNote: '',
+                receipt: null,
+                verifiedAt: null,
+                deliveredAt: null,
+                createdAt: null,
+                updatedAt: null,
+              ),
+              LookupRequest(
+                id: 'r2',
+                lookupCode: 'SIM-TEST2',
+                simNumber: '03339876543',
+                amountPkr: 500,
+                status: 'delivered',
+                etaHours: 5,
+                ownerData: const LookupOwnerData(
+                  name: 'Test Owner',
+                  cnic: '3520212345671',
+                  operator: 'Jazz',
+                  address: 'Test Street',
+                  city: 'Lahore',
+                  province: 'Punjab',
+                  notes: '',
+                ),
+                adminNote: '',
+                receipt: LookupReceiptSummary(
+                  checked: true,
+                  looksLikePayment: true,
+                  amountMatches: true,
+                  confidence: 95,
+                  amountPkr: 500,
+                  wallet: 'JazzCash',
+                  transactionId: 'TXN1',
+                  reason: '',
+                  uploadedAt: DateTime(2026, 1, 1),
+                ),
+                verifiedAt: null,
+                deliveredAt: DateTime(2026, 1, 2),
+                createdAt: null,
+                updatedAt: null,
+              ),
+            ],
+          ),
+        ),
+        size: const Size(390, 1400),
+        textScale: 1,
+      );
+      await tester.pumpAndSettle();
+
+      // Same-to-same wallet payment card as the SIM Owner app.
+      expect(find.text('Send Rs 500'), findsOneWidget);
+      expect(find.text('JazzCash'), findsOneWidget);
+      expect(find.text('03001112222'), findsOneWidget);
+      expect(find.textContaining('exactly Rs 500'), findsOneWidget);
+      expect(find.textContaining('Never send your PIN'), findsOneWidget);
+      expect(find.text('Upload Payment Screenshot'), findsOneWidget);
+      expect(find.textContaining('Step 2 of 4'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Owner details'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is SelectableText &&
+              (widget.data ?? '').contains('Test Owner'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('looks like a JazzCash payment'),
+        findsOneWidget,
       );
       expect(tester.takeException(), isNull);
     });

@@ -12,13 +12,20 @@ import 'saved_reports_screen.dart';
 import 'sim_search_api.dart';
 import 'tool_widgets.dart';
 
+typedef SimSearcher = Future<SimSearchResponse> Function(String query);
+
 /// Search a mobile number or a CNIC against the SIM database backend
-/// (same service the SIM Owner Details app uses).
+/// (same service the SIM Owner Details app uses). When no record is
+/// found, the manual paid lookup service is offered instead — exactly
+/// like the SIM Owner app.
 class SimSearchScreen extends StatefulWidget {
-  const SimSearchScreen({this.initialTab = 0, super.key});
+  const SimSearchScreen({this.initialTab = 0, this.searcher, super.key});
 
   /// 0 = by mobile number, 1 = by CNIC.
   final int initialTab;
+
+  /// Test seam (defaults to the real backend search in production).
+  final SimSearcher? searcher;
 
   @override
   State<SimSearchScreen> createState() => _SimSearchScreenState();
@@ -41,11 +48,8 @@ class _SimSearchScreenState extends State<SimSearchScreen>
   void initState() {
     super.initState();
     _lastTabIndex = widget.initialTab.clamp(0, 1);
-    _tabs = TabController(
-      length: 2,
-      vsync: this,
-      initialIndex: _lastTabIndex,
-    )..addListener(_onTabChanged);
+    _tabs = TabController(length: 2, vsync: this, initialIndex: _lastTabIndex)
+      ..addListener(_onTabChanged);
   }
 
   void _onTabChanged() {
@@ -95,7 +99,8 @@ class _SimSearchScreenState extends State<SimSearchScreen>
     });
 
     try {
-      final result = await SimSearchApi.search(digits);
+      final searchFn = widget.searcher ?? SimSearchApi.search;
+      final result = await searchFn(digits);
       if (!mounted) return;
       setState(() {
         _searching = false;
@@ -103,11 +108,39 @@ class _SimSearchScreenState extends State<SimSearchScreen>
       });
     } catch (error) {
       if (!mounted) return;
+      final message = error.toString().replaceFirst('Exception: ', '');
+      if (_isNoRecordsError(message)) {
+        // Same flow as the SIM Owner app: the free database has no
+        // record for this query, so offer the paid manual lookup.
+        _showNoRecords(digits);
+        return;
+      }
       setState(() {
         _searching = false;
-        _errorMessage = error.toString().replaceFirst('Exception: ', '');
+        _errorMessage = message;
       });
     }
+  }
+
+  bool _isNoRecordsError(String message) {
+    final lower = message.toLowerCase();
+    return lower.contains('no record') || lower.contains('not found');
+  }
+
+  void _showNoRecords(String digits) {
+    setState(() {
+      _searching = false;
+      _errorMessage = null;
+      _lastQuery = digits;
+      _response = SimSearchResponse(
+        success: true,
+        source: '',
+        searchType: 'No Records Found',
+        query: digits,
+        cnic: '',
+        data: const [],
+      );
+    });
   }
 
   Future<void> _savePdf() async {
@@ -124,8 +157,7 @@ class _SimSearchScreenState extends State<SimSearchScreen>
       if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) =>
-              ReportPreviewScreen(title: _lastQuery, bytes: bytes),
+          builder: (_) => ReportPreviewScreen(title: _lastQuery, bytes: bytes),
         ),
       );
     } catch (error) {
@@ -191,13 +223,13 @@ class _SimSearchScreenState extends State<SimSearchScreen>
       await AppActions.share(
         'SIM Owner Details',
         'SIM Owner Details\n\n'
-        'Name: ${record.displayName}\n'
-        'Number: ${record.number}\n'
-        'Network: ${record.company}\n'
-        'CNIC: ${record.cnic}\n'
-        'Address: ${record.address}\n'
-        'City: ${record.city}\n'
-        'Province: ${record.province}',
+            'Name: ${record.displayName}\n'
+            'Number: ${record.number}\n'
+            'Network: ${record.company}\n'
+            'CNIC: ${record.cnic}\n'
+            'Address: ${record.address}\n'
+            'City: ${record.city}\n'
+            'Province: ${record.province}',
       );
     } catch (_) {
       if (!mounted) return;
@@ -226,9 +258,7 @@ class _SimSearchScreenState extends State<SimSearchScreen>
           icon: Icons.folder_open_rounded,
           tooltip: 'Saved reports',
           onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const SavedReportsScreen(),
-            ),
+            MaterialPageRoute<void>(builder: (_) => const SavedReportsScreen()),
           ),
         ),
       ],
@@ -252,8 +282,14 @@ class _SimSearchScreenState extends State<SimSearchScreen>
                   fontWeight: FontWeight.w700,
                 ),
                 tabs: const [
-                  Tab(icon: Icon(Icons.search_rounded, size: 19), text: 'By Number'),
-                  Tab(icon: Icon(Icons.credit_card_rounded, size: 19), text: 'By CNIC'),
+                  Tab(
+                    icon: Icon(Icons.search_rounded, size: 19),
+                    text: 'By Number',
+                  ),
+                  Tab(
+                    icon: Icon(Icons.credit_card_rounded, size: 19),
+                    text: 'By CNIC',
+                  ),
                 ],
               ),
             ),
@@ -331,7 +367,9 @@ class _SimSearchScreenState extends State<SimSearchScreen>
                 icon: Icons.search_off_rounded,
                 title: 'No records found',
                 message:
-                    'No record for $_lastQuery was found in the database.',
+                    'No record for $_lastQuery was found in the free '
+                    'database. Our team can find it manually with the '
+                    'paid lookup below (JazzCash / Easypaisa).',
               ),
               const SizedBox(height: 6),
               GradientActionButton(
@@ -368,9 +406,7 @@ class _SimSearchScreenState extends State<SimSearchScreen>
                       }
                     },
               onCopy: () async {
-                await Clipboard.setData(
-                  ClipboardData(text: record.number),
-                );
+                await Clipboard.setData(ClipboardData(text: record.number));
                 if (!mounted) return;
                 showToolMessage(context, 'Number copied.');
               },

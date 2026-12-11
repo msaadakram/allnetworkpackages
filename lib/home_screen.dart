@@ -1342,7 +1342,7 @@ class _Footer extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            'VERSION 3.2.1',
+            'VERSION 3.2.2',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.44),
@@ -1478,7 +1478,7 @@ class _MainDrawer extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 18),
               child: Text(
-                'VERSION 3.2.1',
+                'VERSION 3.2.2',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppColors.textMuted,
@@ -1590,7 +1590,7 @@ class _MainDrawer extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('About'),
         content: const Text(
-          'All Network Packages\nversion: 3.2.1\n\n'
+          'All Network Packages\nversion: 3.2.2\n\n'
           'The latest Call, SMS, Internet and other offers from all major '
           'networks in Pakistan. Packages are updated at the end of each month.',
         ),
